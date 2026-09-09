@@ -2,11 +2,12 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>📂 Tool Quét & Trích xuất</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>📂 Super Tool Quét &amp; Trích Xuất Dữ Liệu</title>
 
-<!-- Bootstrap CSS -->
+<!-- Bootstrap CSS & FontAwesome Icons -->
 <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"/>
 
 <!-- JSZip + sql.js -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -14,563 +15,903 @@
 
 <style>
 :root {
-  --bg: #f6f8fa;
-  --card: #fff;
-  --muted: #6c757d;
-  --accent: #17a2b8;
+  --ink: #12231c;
+  --muted: #68756f;
+  --line: #dce4df;
+  --paper: #f6f8f6;
+  --card: #ffffff;
+  --green: #1d6b49;
+  --green2: #dff3e8;
+  --amber: #9a5a12;
+  --amber2: #fff0d8;
+  --red: #a83f35;
+  --red2: #fce8e5;
+  --navy: #15352a;
+  --shadow: 0 14px 40px rgba(18,35,28,.06);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, ui-sans-serif, system-ui, "Segoe UI", sans-serif;
 }
-body { background: var(--bg); font-family: Inter, "Segoe UI", Arial, sans-serif; padding:18px; color:#222; }
-.card { border: none; box-shadow: 0 6px 18px rgba(20,20,30,0.06); }
-.left-col { max-height: 60vh; overflow:auto; border-right:1px solid #e6e9ee; }
-.domain-row { padding:10px 12px; border-bottom:1px solid #f1f3f5; display:flex; justify-content:space-between; align-items:center; cursor:pointer; }
-.domain-row:hover { background:#eef9ff; }
-.domain-row.active { background: #dff3ff; }
-#accountList { max-height: 60vh; overflow:auto; background:#fff; border:1px solid #e6e9ee; border-radius:6px; padding:6px; }
-.acc-item { display:flex; justify-content:space-between; align-items:center; padding:6px 8px; border-bottom:1px solid #f5f6f7; font-family: monospace; font-size:13px; }
-.acc-item .left { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:82%; }
-.progress { height: 22px; }
-#statusBox { background:#0b1320; color:#6ef08a; font-family:monospace; font-size:12px; padding:8px; border-radius:6px; max-height:6.5rem; overflow:auto; }
-#sqlPreview { font-family:monospace; font-size:13px; }
-.small-muted { color:var(--muted); font-size:13px; }
-.controls-row > * { margin-right:8px; }
-.search-autocomplete { position:relative; }
-#autocompleteList { position:absolute; z-index:1200; background:#fff; border:1px solid #ddd; width:100%; max-height:220px; overflow:auto; display:none; border-radius:4px; }
-#autocompleteList div { padding:8px; cursor:pointer; border-bottom:1px solid #f3f3f3; }
-#autocompleteList div:hover { background:#f6f9fb; }
-.badge-count { min-width:48px; text-align:center; }
-.note { color:#666; font-size:13px; }
 
-/* Notify bar */
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.topbar {
+  height: 64px;
+  background: rgba(255,255,255,0.95);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; color: var(--navy); }
+.brand .mark { width: 34px; height: 34px; border-radius: 9px; background: var(--navy); display: grid; place-items: center; color: #fff; font-size: 15px; }
+
+.metrics-group { display: flex; gap: 10px; align-items: center; }
+.metric-chip { background: #f0f4f2; border: 1px solid var(--line); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--navy); }
+.metric-chip b { color: var(--green); }
+
+.shell {
+  max-width: 1600px;
+  margin: 0 auto;
+  width: 100%;
+  padding: 14px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Drop Areas & File Ingestion */
+.drop-zone {
+  border: 1.5px dashed #a9b9b0;
+  border-radius: 12px;
+  padding: 16px 10px;
+  text-align: center;
+  background: linear-gradient(135deg, #fbfcfb, #f2f7f4);
+  cursor: pointer;
+  transition: .2s ease;
+  color: var(--muted);
+  font-size: 13px;
+}
+.drop-zone:hover, .drop-zone.drag { border-color: var(--green); background: var(--green2); color: var(--green); }
+.drop-zone i { font-size: 24px; display: block; margin-bottom: 6px; color: var(--navy); }
+
+/* Form Controls (Safe for iOS Safari font-size >= 16px) */
+input[type="text"], textarea, select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  padding: 8px 12px;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 16px;
+}
+@media (min-width: 821px) {
+  input[type="text"], textarea, select { font-size: 13px; }
+}
+input[type="text"]:focus, textarea:focus, select:focus { outline: none; border-color: var(--green); }
+textarea { resize: vertical; min-height: 75px; }
+
+/* Action Buttons */
+.btn-navy { background: var(--navy); color: #fff; border-radius: 8px; font-weight: 700; border: none; }
+.btn-navy:hover { background: #0e241c; color: #fff; }
+.btn-outline-custom { background: #fff; border: 1px solid var(--line); border-radius: 8px; font-weight: 600; color: var(--navy); font-size: 12px; padding: 5px 10px; }
+.btn-outline-custom:hover { background: #f0f4f2; }
+
+/* Workspace Grid */
+.main-grid {
+  display: grid;
+  grid-template-columns: 330px 340px 1fr;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+
+.panel-col {
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  min-height: 520px;
+  box-shadow: var(--shadow);
+}
+.panel-header {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #f9fbf9;
+}
+.panel-body { padding: 12px; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 8px; }
+
+/* Domain List */
+.domain-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  font-size: 13px;
+  transition: .15s;
+}
+.domain-row:hover { background: var(--green2); }
+.domain-row.active { background: #e7efe9; border-left: 4px solid var(--green); font-weight: 700; color: var(--navy); }
+
+/* Account List Item (Explicit Credentials - Không che mờ) */
+.acc-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid #f1f4f2;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+}
+.acc-item:hover { background: #fcfdfc; }
+.acc-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 78%; }
+.acc-user { color: var(--navy); font-weight: 700; }
+.acc-pass { color: var(--green); }
+
+/* Badges & Pills */
+.badge-count { background: #eaf1ed; color: var(--navy); border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700; }
+.badge-risk { padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 800; }
+.badge-risk.high { background: var(--red2); color: var(--red); border: 1px solid rgba(168,63,53,0.3); }
+.badge-risk.medium { background: var(--amber2); color: var(--amber); border: 1px solid rgba(154,90,18,0.3); }
+.badge-risk.low { background: var(--green2); color: var(--green); border: 1px solid rgba(29,107,73,0.3); }
+
+/* Mobile Footer Navigation */
+.mobile-tabs {
+  display: none;
+  background: #fff;
+  border-top: 1px solid var(--line);
+  padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px)) 12px;
+  position: sticky;
+  bottom: 0;
+  z-index: 100;
+  justify-content: space-around;
+}
+.mobile-tab-btn {
+  background: none;
+  border: none;
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-weight: 600;
+}
+.mobile-tab-btn.active { color: var(--navy); font-weight: 800; }
+
 #notifyBar {
-    position: fixed;
-    bottom: 10px;
-    left: 10px;
-    padding: 8px 14px;
-    background: rgba(0,0,0,0.65);
-    color: #fff;
-    border-radius: 4px;
-    font-size: 14px;
-    display: none;
-    z-index: 99999;
+  position: fixed;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  right: 20px;
+  background: var(--navy);
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  display: none;
+  z-index: 9999;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 920px) {
+  .shell { padding: 8px; }
+  .main-grid { display: flex; flex-direction: column; min-height: auto; }
+  .panel-col { display: none; min-height: 70vh; }
+  .panel-col.active-tab { display: flex; }
+  .mobile-tabs { display: flex; }
+  .metrics-group { font-size: 11px; gap: 6px; }
 }
 </style>
 </head>
 <body>
-<div class="text-container-fluid">
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h4 class="mb-0">📂 
-<i class="fas fa-bolt"></i> Super Tool All-in-One</h5>
 
-      <span class="badge badge-secondary" id="totalCountBadge">Total: 0 accs</span>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark"><i class="fas fa-bolt"></i></div>
+      <span>Trích Xuất </span>
     </div>
+    <div class="metrics-group">
+      <div class="metric-chip">Files: <b id="statFiles">0</b></div>
+      <div class="metric-chip">Domains: <b id="statDomains">0</b></div>
+      <div class="metric-chip">Accs: <b id="statAccounts">0</b></div>
+    </div>
+  </header>
 
-        <div class="col-md-4">
-            <div class="input-zone">
-                <label class="font-weight-bold"><i class="fad fa-file-import"></i> Chọn File </label>
-                <input type="file" id="fileInput" webkitdirectory directory multiple 
-            </div>
+  <div class="shell">
+    <div class="main-grid">
+      <!-- Cột 1: Nạp Dữ Liệu -->
+      <div class="panel-col active-tab" id="tabColInput">
+        <div class="panel-header">
+          <span><i class="fas fa-file-import mr-1"></i> Nạp Dữ Liệu &amp; Cấu Hình</span>
+          <button class="btn-outline-custom" id="btnReset">Làm Mới</button>
         </div>
+        <div class="panel-body">
+          <div class="drop-zone" id="dropZoneFiles">
+            <i class="fas fa-file-archive"></i>
+            <b>Kéo thả hoặc click để chọn File</b>
+            <div class="small">Hỗ trợ .txt, .zip, .sqlite, .db, .log, .csv</div>
+          </div>
+          <input type="file" id="fileInput" multiple accept=".txt,.zip,.sqlite,.db,.log,.csv" class="d-none"/>
+          <input type="file" id="folderInput" webkitdirectory directory multiple class="d-none"/>
 
-    <div class="row mt-3">
-      <div class="col-md-9">
-        <textarea id="manualInput" rows="4" class="form-control" placeholder="Nhập thủ công (mỗi dòng user|pass hoặc block URL/Username/Password)"></textarea>
-        <div class="mt-2 d-flex align-items-center">
-          <button class="btn btn-success mr-2" id="btnManual">Xử lý thủ công</button>
-          <button class="btn btn-outline-primary mr-2" id="clearAllBtn">Xóa tất cả</button>
+          <div class="d-flex" style="gap:6px;">
+            <button class="btn btn-outline-custom flex-fill" id="btnPickFolder"><i class="fas fa-folder-open mr-1"></i> Nạp Cả Folder</button>
+            <button class="btn btn-outline-custom" id="btnRemoveDup" title="Loại bỏ tài khoản trùng lặp">Lọc Trùng</button>
+          </div>
+
+          <div class="progress my-1" style="height: 5px; display: none;" id="progressContainer">
+            <div id="progressBar" class="progress-bar bg-success" style="width: 0%"></div>
+          </div>
+
+          <div>
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="small font-weight-bold mb-0">Format (nếu cần chỉ định):</label>
+              <a href="javascript:void(0)" class="small font-weight-bold text-success" id="btnAutoGuess">Gợi ý mẫu</a>
+            </div>
+            <input type="text" id="customFormat" value="domain|user|pass" placeholder="vd: domain|user|pass" />
+          </div>
+
+          <textarea id="manualInput" placeholder="Dán văn bản thô (mọi định dạng URL/User/Pass, server/username, UR1|U53RN4M3|P455W0RD)..."></textarea>
+
+          <div class="d-flex" style="gap:6px;">
+            <button class="btn btn-navy flex-fill py-2" id="btnManual">⚡ Xử Lý Ngay</button>
+            <button class="btn btn-outline-custom" id="btnExportAll">Xuất .txt</button>
+          </div>
+
+          <div class="mt-2">
+            <label class="small font-weight-bold mb-1 text-muted">Trích xuất SQLite:</label>
+            <textarea id="sqlPreview" rows="3" placeholder="Dữ liệu đọc từ bảng SQLite (.db / .sqlite)..." style="font-size:11px; font-family:monospace;"></textarea>
+            <div class="d-flex mt-1" style="gap:4px;">
+              <button class="btn btn-outline-custom btn-sm flex-fill" id="btnCopySql">Copy Preview</button>
+              <button class="btn btn-outline-custom btn-sm flex-fill" id="btnExportSql">Xuất Preview</button>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div class="col-md-3">
-        <label class="font-weight-bold">Tiến độ / Log</label>
-        <div class="mb-2">
-          <div class="progress">
-            <div id="progressBar" class="progress-bar bg-info" role="progressbar" style="width:0%">0%</div>
+      <!-- Cột 2: Danh Sách Domain -->
+      <div class="panel-col" id="tabColDomains">
+        <div class="panel-header">
+          <span><i class="fas fa-globe mr-1"></i> Tên Miền (<span id="domainCountSpan">0</span>)</span>
+          <button class="btn-outline-custom" id="btnCopyAllDomains">Copy Hết</button>
+        </div>
+        <div style="padding: 10px 12px 0 12px;">
+          <input type="text" id="searchDomainInput" placeholder="Tìm kiếm domain..." />
+        </div>
+        <div class="panel-body" id="domainListBody" style="padding: 6px 12px;"></div>
+      </div>
+
+      <!-- Cột 3: Chi Tiết Tài Khoản -->
+      <div class="panel-col" id="tabColAccounts">
+        <div class="panel-header">
+          <span class="text-truncate" id="selectedDomainTitle" style="max-width: 170px;">Chưa chọn domain</span>
+          <div class="d-flex align-items-center" style="gap: 6px;">
+            <select id="filterRisk" style="width: auto; padding: 2px 6px; font-size: 11px;">
+              <option value="all">Tất cả Risk</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+            <button class="btn-outline-custom" id="btnCopyDomain" disabled>Copy All Domain</button>
+            <button class="btn-outline-custom" id="btnDownloadDomain" disabled>Tải Về</button>
           </div>
         </div>
-        <div id="statusBox"></div>
+        <div class="panel-body" id="accountList" style="padding: 4px 12px;">
+          <div class="text-center text-muted p-4">Chọn 1 domain bên trái để hiển thị tài khoản.</div>
+        </div>
+        <div id="pageBar" style="display:none; padding:8px; border-top:1px solid var(--line); text-align:center;">
+          <button class="btn-outline-custom" id="btnLoadMore">Hiển thị thêm...</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Tabs -->
-  <ul class="nav nav-tabs mb-2" id="mainTabs">
-    <li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#tabResult">Kết quả & Lọc</a></li>
-    <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#tabSql">SQL Preview</a></li>
-  </ul>
+  <!-- Mobile Footer Navigation -->
+  <nav class="mobile-tabs">
+    <button class="mobile-tab-btn active" onclick="switchMobileTab('tabColInput', this)">
+      <i class="fas fa-file-import"></i>
+      <span>Nạp liệu</span>
+    </button>
+    <button class="mobile-tab-btn" onclick="switchMobileTab('tabColDomains', this)">
+      <i class="fas fa-globe"></i>
+      <span>Domains</span>
+    </button>
+    <button class="mobile-tab-btn" onclick="switchMobileTab('tabColAccounts', this)">
+      <i class="fas fa-user-shield"></i>
+      <span>Tài khoản</span>
+    </button>
+  </nav>
 
-  <div class="tab-content">
-    <div id="tabResult" class="tab-pane fade show active">
-      <div class="row">
-        <!-- Left: search + domain list -->
-        <div class="col-md-4 pr-0">
-          <div class="card left-col p-0">
-            <div class="p-3">
-              <div class="search-autocomplete">
-                <input id="searchDomainInput" class="form-control" placeholder="Tìm domain hoặc gõ để lọc..." />
-                <div id="autocompleteList"></div>
-              </div>
-              <div class="d-flex mt-2 controls-row">
-                <button id="copyAllDomainsBtn" class="btn btn-warning btn-sm">Copy All</button>
-                <button id="exportAllBtn" class="btn btn-outline-success btn-sm">Export All</button>
-                <div class="ml-auto small-muted">Domains: <span id="domainCount">0</span></div>
-              </div>
-            </div>
-
-            <div id="domainListBody">
-              <!-- domain rows injected here -->
-            </div>
-          </div>
-        </div>
-
-        <!-- Right: account list -->
-        <div class="col-md-8">
-          <div class="card p-3">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-              <div>
-                <h5 class="mb-0">Accounts <small class="text-muted" id="selectedDomainName">— chưa chọn domain</small></h5>
-              </div>
-              <div>
-                <button id="copyDomainAllBtn" class="btn btn-info btn-sm" disabled>Copy domain</button>
-                <button id="downloadDomainBtn" class="btn btn-outline-secondary btn-sm" disabled>Download domain</button>
-              </div>
-            </div>
-            <div id="accountList" class="mb-2">
-              <div class="text-center text-muted p-3">Chưa có domain được chọn</div>
-            </div>
-            <div class="d-flex justify-content-between">
-              <div>
-                <button id="removeDupBtn" class="btn btn-light btn-sm">Remove Duplicates</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div id="tabSql" class="tab-pane fade">
-      <div class="card p-3">
-
-        <textarea id="sqlPreview" rows="10" class="form-control" placeholder="dữ liệu trích xuất từ..."></textarea>
-        <div class="mt-2">
-          <button id="copySqlBtn" class="btn btn-primary btn-sm">Copy preview</button>
-          <button id="exportSqlBtn" class="btn btn-outline-secondary btn-sm">Export preview</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Notify bar -->
-<div id="notifyBar"></div>
-
-<!-- Scripts -->
-<script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.5.2/dist/js/bootstrap.bundle.min.js"></script>
+  <div id="notifyBar"></div>
 
 <script>
 /* =============================================================
-   Config & State
+   State Management & Database Init
    ============================================================= */
-const COLUMNS_CHECK = ["uid","pass","password","username","user","email","mail","cookie","token","passmail","mailrecovery"];
 let SQL = null;
 const domainAccounts = new Map();
-let totalAccounts = 0;
-let processedFiles = 0;
+let processedFilesCount = 0;
+let selectedDomain = null;
+let renderLimit = 150;
 
-/* UI refs */
-const statusBox = document.getElementById("statusBox");
-const progressBar = document.getElementById("progressBar");
-const totalBadge = document.getElementById("totalCountBadge");
-const domainListBody = document.getElementById("domainListBody");
-const domainCountSpan = document.getElementById("domainCount");
-const sqlPreview = document.getElementById("sqlPreview");
-const autocompleteList = document.getElementById("autocompleteList");
+const $ = id => document.getElementById(id);
 
-/* init sql.js */
 initSqlJs({ locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.6.2/${file}` })
-  .then(lib => { SQL = lib; logStatus("Hello loaded"); })
-  .catch(e => logStatus("sql.js load error: " + e.message));
+  .then(lib => { SQL = lib; showNotify("sql.js WASM Ready!"); })
+  .catch(e => console.warn("Lỗi sql.js: " + e.message));
+
+function showNotify(msg, timeout = 1500) {
+  const bar = $('notifyBar');
+  bar.innerText = msg;
+  bar.style.display = "block";
+  clearTimeout(bar._timer);
+  bar._timer = setTimeout(() => { bar.style.display = "none"; }, timeout);
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function cleanDomain(str) {
+  if (!str) return '';
+  str = String(str).trim().toLowerCase();
+  if (str.includes('//')) {
+    try { str = new URL(str.startsWith('http') ? str : 'http://' + str).hostname; }
+    catch(e) { str = str.split('/')[0]; }
+  } else {
+    str = str.split('/')[0];
+  }
+  return str.replace(/^www\./i, '').replace(/:\d+$/, '');
+}
+
+function assess(pass) {
+  const p = String(pass || '');
+  const weak = /^(?:password|pass|admin|123456(?:789)?|qwerty|abc123|welcome|letmein|111111)$/i.test(p) || p.length < 8;
+  return {
+    level: weak ? 'high' : (p.length < 12 ? 'medium' : 'low'),
+    tip: weak ? 'Mật khẩu yếu' : (p.length < 12 ? 'Độ dài vừa' : 'Mật khẩu tốt')
+  };
+}
+
+window.switchMobileTab = function(tabId, el) {
+  document.querySelectorAll('.panel-col').forEach(p => p.classList.remove('active-tab'));
+  document.querySelectorAll('.mobile-tab-btn').forEach(b => b.classList.remove('active'));
+  $(tabId).classList.add('active-tab');
+  if (el) el.classList.add('active');
+};
 
 /* =============================================================
-   Notify helper
+   Data Storage Engine
    ============================================================= */
-function showNotify(msg, timeout=1500) {
-    const bar = document.getElementById("notifyBar");
-    bar.innerText = msg;
-    bar.style.display = "block";
-    clearTimeout(window.__notifyTimer);
-    window.__notifyTimer = setTimeout(() => { bar.style.display = "none"; }, timeout);
-}
-
-/* =============================================================
-   UI Helpers
-   ============================================================= */
-function logStatus(msg) {
-  const ts = new Date().toLocaleTimeString();
-  statusBox.innerText = `[${ts}] ${msg}`;
-}
-
-function setProgress(current, total) {
-  const pct = total ? Math.round((current/total)*100) : 0;
-  progressBar.style.width = pct + "%";
-  progressBar.textContent = pct + "%";
-}
-
-function setTotalBadge() { totalBadge.innerText = `Total: ${totalAccounts} accs`; }
-
-function uniqArray(arr, keyFn) {
-  const seen = new Set();
-  return arr.filter(item => {
-    const k = keyFn(item);
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  });
-}
-
-/* =============================================================
-   Add & parse
-   ============================================================= */
-function addAccount(user, pass, domain) {
-  if (!user || !pass) return;
-  domain = domain || (user.includes("@") ? user.split("@")[1].toLowerCase() : null);
-  if (!domain || domain.length < 3 || domain.indexOf('.') === -1) return;
+function addAccount({ domain, user, pass }) {
+  if (!user) return;
+  user = String(user).trim();
+  pass = String(pass || '').trim();
+  
+  domain = cleanDomain(domain) || (user.includes("@") ? user.split("@")[1].toLowerCase() : null);
+  if (!domain || domain.length < 3 || !domain.includes('.')) return;
 
   if (!domainAccounts.has(domain)) domainAccounts.set(domain, []);
   const list = domainAccounts.get(domain);
-
   if (!list.some(a => a.user === user && a.pass === pass)) {
-    list.push({ user, pass });
-    totalAccounts++;
+    const risk = assess(pass);
+    list.push({ user, pass, ...risk });
   }
-}
-
-function parseSingleLine(line) {
-  if (!line) return null;
-  line = line.trim();
-  if (!line) return null;
-
-  let sep = null;
-  if (line.includes("|")) sep = "|";
-  else if (line.includes(":")) sep = ":";
-  else if (line.includes(";")) sep = ";";
-
-  if (sep) {
-    const parts = line.split(sep).map(p => p.trim()).filter(Boolean);
-    if (parts.length >= 2) {
-      return { user: parts[0], pass: parts[1] };
-    }
-  }
-
-  const uMatch = line.match(/(?:email|user(?:name)?|login)[\s:=]*([^\s|;]+)/i);
-  const pMatch = line.match(/(?:password|pass|pwd)[\s:=]*([^\s|;]+)/i);
-  if (uMatch && pMatch) return { user: uMatch[1].trim(), pass: pMatch[1].trim() };
-
-  return null;
-}
-
-function processMultiLineBlocks(lines) {
-  for (let i=0;i<lines.length;i++){
-    const l = lines[i].trim();
-    if(!l) continue;
-    if(l.toLowerCase().startsWith("url:")||l.toLowerCase().startsWith("host:")){
-      let url = l.split(":").slice(1).join(":").trim();
-      if(!/^https?:\/\//i.test(url)) url="http://"+url;
-      let domain=null,user=null,pass=null;
-      try{domain=new URL(url).hostname.replace(/^www\./,"").toLowerCase();}catch(e){}
-      for(let j=1;j<=6;j++){
-        if(i+j>=lines.length) break;
-        const nx=lines[i+j];
-        const um=nx.match(/^(?:username|user|email|login)[\s:=]*(.+)/i);
-        const pm=nx.match(/^(?:password|pass|pwd)[\s:=]*(.+)/i);
-        if(um) user=um[1].trim();
-        if(pm) pass=pm[1].trim();
-      }
-      if(user && pass) addAccount(user,pass,domain);
-    }
-  }
-}
-
-function processTextContent(text) {
-  if(!text) return;
-  const lines = text.split(/\r?\n/);
-  for(const line of lines){
-    const acc=parseSingleLine(line);
-    if(acc){
-      const domain = acc.user.includes("@") ? acc.user.split("@")[1].toLowerCase() : null;
-      addAccount(acc.user,acc.pass,domain);
-    }
-  }
-  processMultiLineBlocks(lines);
 }
 
 /* =============================================================
-   ZIP / SQLite / File Handlers
+   Dynamic Heuristic Regex Definitions
    ============================================================= */
-async function processSQLiteBuffer(uint8arr, label = "") {
-  if (!SQL) {
-    logStatus("sql.js not ready — skipping SQLite: " + label);
-    return;
-  }
-  try {
-    const db = new SQL.Database(uint8arr);
-    // Try deep query first (accounts table)
-    try {
-      const cols = ["uid","pass","fa2","cookie","email","passmail","mailrecovery","birthday","name"];
-      const q = `SELECT ${cols.join(", ")} FROM accounts`;
-      const res = db.exec(q);
-      if (res.length) {
-        const rows = res[0].values;
-        const preview = rows.map(r => r.join("|")).join("\n");
-        sqlPreview.value += preview + "\n";
-        processTextContent(preview);
-        logStatus(`Extracted ${rows.length} rows from accounts table in ${label}`);
+const REGEX_URL_LABEL = /^(?:url|ur1|server|host|site|website|link)[\s:=_-]*/i;
+const REGEX_USER_LABEL = /^(?:user\s*name|username|u53rn4m3|user|login|email|mail|account|usr)[\s:=_-]*/i;
+const REGEX_PASS_LABEL = /^(?:password|p455w0rd|pass|pwd|secret)[\s:=_-]*/i;
+
+function processDynamicMultiLineBlocks(lines) {
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+
+    if (REGEX_URL_LABEL.test(line)) {
+      let rawUrl = line.replace(REGEX_URL_LABEL, '').trim();
+      let user = '', pass = '';
+      let consumed = 0;
+
+      for (let j = 1; j <= 6 && (i + j) < lines.length; j++) {
+        const nextLine = lines[i + j].trim();
+        if (!nextLine) continue;
+
+        if (REGEX_URL_LABEL.test(nextLine)) break;
+
+        if (!user && REGEX_USER_LABEL.test(nextLine)) {
+          user = nextLine.replace(REGEX_USER_LABEL, '').trim();
+          consumed = Math.max(consumed, j);
+        } else if (!pass && REGEX_PASS_LABEL.test(nextLine)) {
+          pass = nextLine.replace(REGEX_PASS_LABEL, '').trim();
+          consumed = Math.max(consumed, j);
+        }
+
+        if (user && pass) break;
       }
-    } catch(e) {
-      // ignore - table may not exist
+
+      if (user && pass) {
+        addAccount({ domain: rawUrl, user, pass });
+        i += consumed;
+      }
+    }
+  }
+}
+
+/* =============================================================
+   Smart Parser (Nhận diện tự động mọi biến thể định dạng)
+   ============================================================= */
+function smartParse(text) {
+  if (!text) return;
+  const lines = text.split(/\r?\n/);
+  const customFmt = ($('customFormat')?.value || '').toLowerCase().trim();
+  const fmtParts = customFmt ? customFmt.split(/[|:;,\t]/).map(p => p.trim()) : [];
+
+  // BƯỚC 1: Xử lý khối 1 dòng nhãn ghép nối tiếp
+  const inlineBlockRegex = /(?:URL|UR1|Server|Host|Site)[\s:=_-]+(.*?)\s+(?:User\s*name|Username|U53RN4M3|User|Login)[\s:=_-]+(.*?)\s+(?:Password|P455W0RD|Pass|Pwd)[\s:=_-]+(.*)/gi;
+  let match;
+  while ((match = inlineBlockRegex.exec(text)) !== null) {
+    addAccount({ domain: match[1].trim(), user: match[2].trim(), pass: match[3].trim() });
+  }
+
+  // BƯỚC 2: Xử lý Multi-line Blocks qua sliding window
+  processDynamicMultiLineBlocks(lines);
+
+  // BƯỚC 3: Xử lý dòng đơn (Delimited, Email:Pass, Custom Format)
+  for (let i = 0; i < lines.length; i++) {
+    const rawLine = lines[i].trim();
+    if (!rawLine) continue;
+
+    if (REGEX_URL_LABEL.test(rawLine) || REGEX_USER_LABEL.test(rawLine) || REGEX_PASS_LABEL.test(rawLine)) {
+      if (!rawLine.includes('|') && !rawLine.includes('\t') && !rawLine.includes(';') && !rawLine.includes(':')) {
+        continue;
+      }
     }
 
-    // If nothing or to find more, enumerate tables
+    const valParts = rawLine.split(/[|;,\t]/).map(v => v.trim()).filter(Boolean);
+
+    // A. Phát hiện dòng có chứa nhãn inline (UR1:...|U53RN4M3:...|P455W0RD:...)
+    if (valParts.length >= 3) {
+      let d = '', u = '', p = '';
+      let isLabeled = false;
+
+      valParts.forEach(part => {
+        if (REGEX_URL_LABEL.test(part)) {
+          d = part.replace(REGEX_URL_LABEL, '').trim();
+          isLabeled = true;
+        } else if (REGEX_USER_LABEL.test(part)) {
+          u = part.replace(REGEX_USER_LABEL, '').trim();
+          isLabeled = true;
+        } else if (REGEX_PASS_LABEL.test(part)) {
+          p = part.replace(REGEX_PASS_LABEL, '').trim();
+          isLabeled = true;
+        }
+      });
+
+      if (isLabeled && u && p) {
+        addAccount({ domain: d, user: u, pass: p });
+        continue;
+      }
+    }
+
+    // B. Custom Format theo thiết lập
+    let parsedViaCustom = false;
+    if (fmtParts.length >= 2 && valParts.length >= fmtParts.length) {
+      let entry = { domain: '', user: '', pass: '' };
+      fmtParts.forEach((key, idx) => {
+        if (!valParts[idx]) return;
+        if (key.includes('domain') || key.includes('url') || key.includes('server')) entry.domain = valParts[idx];
+        else if (key.includes('user') || key.includes('mail') || key.includes('u53r')) entry.user = valParts[idx];
+        else if (key.includes('pass') || key.includes('pwd') || key.includes('p455')) entry.pass = valParts[idx];
+      });
+      if (entry.user && (entry.domain || entry.user.includes('@'))) {
+        addAccount(entry);
+        parsedViaCustom = true;
+      }
+    }
+    if (parsedViaCustom) continue;
+
+    // C. Tự động suy luận cột động (Dynamic Column Heuristics)
+    if (valParts.length >= 3) {
+      const dIdx = valParts.findIndex(v => /^(?:https?:\/\/)?(?:www\.)?[a-z0-9.-]+\.[a-z]{2,}(?:\/|$)/i.test(v));
+      const eIdx = valParts.findIndex(v => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(v));
+
+      if (dIdx !== -1) {
+        const dom = valParts[dIdx];
+        const rest = valParts.filter((_, idx) => idx !== dIdx);
+        addAccount({ domain: dom, user: rest[0], pass: rest[1] || '' });
+        continue;
+      } else if (eIdx !== -1) {
+        const mail = valParts[eIdx];
+        const rest = valParts.filter((_, idx) => idx !== eIdx);
+        addAccount({ domain: mail.split('@')[1], user: mail, pass: rest[rest.length - 1] || '' });
+        continue;
+      } else {
+        if (valParts[0].includes('.')) {
+          addAccount({ domain: valParts[0], user: valParts[1], pass: valParts[2] });
+        } else {
+          addAccount({ domain: valParts[2], user: valParts[0], pass: valParts[1] });
+        }
+        continue;
+      }
+    }
+
+    // D. Email:Pass / User:Pass tiêu chuẩn
+    const emailMatch = rawLine.match(/^([^\s|:;,]+@[^\s|:;,]+)[|:;,\t]\s*(.+)$/);
+    if (emailMatch) {
+      addAccount({ domain: emailMatch[1].split('@')[1], user: emailMatch[1].trim(), pass: emailMatch[2].trim() });
+    }
+  }
+}
+
+/* =============================================================
+   SQLite Database Handler
+   ============================================================= */
+async function processSQLiteBuffer(uint8arr, label = "") {
+  if (!SQL) return;
+  try {
+    const db = new SQL.Database(uint8arr);
+    try {
+      const cols = ["uid","pass","fa2","cookie","email","passmail","mailrecovery","birthday","name"];
+      const res = db.exec(`SELECT ${cols.join(", ")} FROM accounts`);
+      if (res.length) {
+        const preview = res[0].values.map(r => r.join("|")).join("\n");
+        $('sqlPreview').value += preview + "\n";
+        smartParse(preview);
+      }
+    } catch(e) {}
+
     try {
       const tRes = db.exec("SELECT name FROM sqlite_master WHERE type='table'");
       const tables = tRes.length ? tRes[0].values.flat() : [];
       for (const t of tables) {
-        try {
-          const sample = db.exec(`SELECT * FROM "${t}" LIMIT 1`);
-          if (!sample.length) continue;
-          const cols = sample[0].columns.map(c => c.toLowerCase());
-          const idxUser = cols.findIndex(c => c.includes("user") || c.includes("mail") || c.includes("login") || c === "uid");
-          const idxPass = cols.findIndex(c => c.includes("pass") || c.includes("pwd"));
-          if (idxUser !== -1 && idxPass !== -1) {
-            const res = db.exec(`SELECT * FROM "${t}" LIMIT 50000`);
-            if (!res.length) continue;
-            const rows = res[0].values;
+        const sample = db.exec(`SELECT * FROM "${t}" LIMIT 1`);
+        if (!sample.length) continue;
+        const cols = sample[0].columns.map(c => c.toLowerCase());
+        const idxUser = cols.findIndex(c => c.includes("user") || c.includes("mail") || c.includes("login") || c === "uid");
+        const idxPass = cols.findIndex(c => c.includes("pass") || c.includes("pwd"));
+        if (idxUser !== -1 && idxPass !== -1) {
+          const res = db.exec(`SELECT * FROM "${t}" LIMIT 30000`);
+          if (res.length) {
             const buf = [];
-            for (const r of rows) {
+            res[0].values.forEach(r => {
               const u = String(r[idxUser] || "").trim();
               const p = String(r[idxPass] || "").trim();
               if (u && p) {
-                let domain = null;
-                if (u.includes("@")) domain = u.split("@")[1].toLowerCase();
-                addAccount(u, p, domain);
+                addAccount({ domain: u.includes('@') ? u.split('@')[1] : null, user: u, pass: p });
                 buf.push(`${u}|${p}`);
               }
-            }
-            if (buf.length) {
-              sqlPreview.value += buf.slice(0, 200).join("\n") + "\n";
-              logStatus(`Scanned ${buf.length} rows from table ${t}`);
-            }
+            });
+            if (buf.length) $('sqlPreview').value += buf.slice(0, 100).join("\n") + "\n";
           }
-        } catch(err) {
-          // ignore table-level errors
         }
       }
-    } catch(e) {
-      // ignore
-    }
+    } catch(err) {}
     db.close();
   } catch(e) {
-    logStatus("SQLite parse error: " + e.message);
+    console.warn("Lỗi SQLite: " + e.message);
   }
 }
 
+/* =============================================================
+   Multi-File & Folder Ingestion
+   ============================================================= */
+async function handleFiles(fileList) {
+  const files = Array.from(fileList);
+  if (!files.length) return;
 
-async function processZipFile(file){
-  try{
-    const zip=await JSZip.loadAsync(file);
-    for(const entry of Object.values(zip.files)){
-      if(entry.dir) continue;
-      const n=entry.name.toLowerCase();
-      if(n.endsWith(".txt")||n.endsWith(".log")||n.endsWith(".csv")){
-        const txt=await entry.async("string");
-        processTextContent(txt);
-      }else if(n.endsWith(".sqlite")||n.endsWith(".db")){
-        const arr=await entry.async("uint8array");
-        await processSQLiteBuffer(arr,file.name+" -> "+entry.name);
+  $('progressContainer').style.display = 'flex';
+  $('progressBar').style.width = '0%';
+  showNotify(`Đang nạp ${files.length} tệp...`);
+
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    $('progressBar').style.width = Math.round(((i + 1) / files.length) * 100) + '%';
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+
+    try {
+      if (ext === 'zip') {
+        const zip = await JSZip.loadAsync(file);
+        for (const filename in zip.files) {
+          const entry = zip.files[filename];
+          if (!entry.dir) {
+            if (/\.(txt|log|csv)$/i.test(filename)) {
+              const txt = await entry.async("string");
+              smartParse(txt);
+            } else if (filename.endsWith('.sqlite') || filename.endsWith('.db')) {
+              const u8 = await entry.async("uint8array");
+              await processSQLiteBuffer(u8, filename);
+            }
+          }
+        }
+      } else if (ext === 'sqlite' || ext === 'db') {
+        const arr = await file.arrayBuffer();
+        await processSQLiteBuffer(new Uint8Array(arr), file.name);
+      } else if (['txt', 'log', 'csv'].includes(ext)) {
+        const txt = await file.text();
+        smartParse(txt);
+      }
+      processedFilesCount++;
+    } catch (err) {
+      console.warn("Lỗi tệp:", file.name, err);
+    }
+  }
+
+  setTimeout(() => { $('progressContainer').style.display = 'none'; }, 200);
+  updateMetrics();
+  renderDomainList();
+  if (selectedDomain) showAccounts(selectedDomain, true);
+  showNotify(`Đã nạp xong ${files.length} tệp!`);
+}
+
+/* =============================================================
+   UI Synchronization & Rendering
+   ============================================================= */
+function updateMetrics() {
+  let total = 0;
+  domainAccounts.forEach(list => total += list.length);
+  $('statFiles').textContent = processedFilesCount.toLocaleString();
+  $('statDomains').textContent = domainAccounts.size.toLocaleString();
+  $('statAccounts').textContent = total.toLocaleString();
+  $('domainCountSpan').textContent = domainAccounts.size.toLocaleString();
+}
+
+function renderDomainList() {
+  const box = $('domainListBody');
+  const query = ($('searchDomainInput').value || '').trim().toLowerCase();
+  box.innerHTML = '';
+
+  const sorted = [...domainAccounts.entries()].sort((a, b) => b[1].length - a[1].length);
+  const fragment = document.createDocumentFragment();
+
+  sorted.forEach(([domain, list]) => {
+    if (query && !domain.includes(query)) return;
+    const div = document.createElement('div');
+    div.className = 'domain-row' + (domain === selectedDomain ? ' active' : '');
+    div.innerHTML = `
+      <span class="text-truncate" style="max-width:75%;">${domain}</span>
+      <span class="badge-count">${list.length}</span>
+    `;
+    div.onclick = () => {
+      selectedDomain = domain;
+      renderDomainList();
+      showAccounts(domain, true);
+      if (window.innerWidth <= 920) {
+        switchMobileTab('tabColAccounts', document.querySelectorAll('.mobile-tab-btn')[2]);
+      }
+    };
+    fragment.appendChild(div);
+  });
+  box.appendChild(fragment);
+}
+
+function showAccounts(domain, reset = false) {
+  selectedDomain = domain;
+  const box = $('accountList');
+  const pageBar = $('pageBar');
+  if (reset) {
+    box.innerHTML = '';
+    renderLimit = 150;
+  }
+
+  const filter = $('filterRisk').value;
+  const rawList = domainAccounts.get(domain) || [];
+  const list = rawList.filter(x => filter === 'all' || x.level === filter);
+
+  $('selectedDomainTitle').textContent = `${domain} (${list.length})`;
+  $('btnCopyDomain').disabled = !list.length;
+  $('btnDownloadDomain').disabled = !list.length;
+
+  if (!list.length) {
+    box.innerHTML = '<div class="text-center text-muted p-4">Không có bản ghi phù hợp.</div>';
+    pageBar.style.display = 'none';
+    return;
+  }
+
+  const slice = list.slice(reset ? 0 : box.children.length, renderLimit);
+  const fragment = document.createDocumentFragment();
+
+  slice.forEach(a => {
+    const div = document.createElement('div');
+    div.className = 'acc-item';
+    div.innerHTML = `
+      <div class="acc-text">
+        <span class="acc-user">${esc(a.user)}</span> | <span class="acc-pass">${esc(a.pass)}</span>
+      </div>
+      <div>
+        <span class="badge-risk ${a.level} mr-1">${a.level.toUpperCase()}</span>
+        <button class="btn btn-outline-custom btn-sm py-0 px-2" onclick="navigator.clipboard.writeText('${esc(a.user)}|${esc(a.pass)}')">Copy</button>
+      </div>
+    `;
+    fragment.appendChild(div);
+  });
+  box.appendChild(fragment);
+
+  if (list.length > box.children.length) {
+    pageBar.style.display = 'block';
+    $('btnLoadMore').onclick = () => {
+      renderLimit += 150;
+      showAccounts(domain, false);
+    };
+  } else {
+    pageBar.style.display = 'none';
+  }
+}
+
+/* =============================================================
+   Events Binding
+   ============================================================= */
+$('dropZoneFiles').onclick = () => $('fileInput').click();
+$('btnPickFolder').onclick = () => $('folderInput').click();
+$('fileInput').onchange = e => { handleFiles(e.target.files); $('fileInput').value = ""; };
+$('folderInput').onchange = e => { handleFiles(e.target.files); $('folderInput').value = ""; };
+
+['dragenter', 'dragover'].forEach(evt => $('dropZoneFiles').addEventListener(evt, e => {
+  e.preventDefault();
+  $('dropZoneFiles').classList.add('drag');
+}));
+['dragleave', 'drop'].forEach(evt => $('dropZoneFiles').addEventListener(evt, e => {
+  e.preventDefault();
+  $('dropZoneFiles').classList.remove('drag');
+}));
+$('dropZoneFiles').addEventListener('drop', e => {
+  e.preventDefault();
+  handleFiles(e.dataTransfer.files);
+});
+
+$('btnManual').onclick = () => {
+  const val = $('manualInput').value;
+  if (!val.trim()) return showNotify("Chưa nhập nội dung!");
+  smartParse(val);
+  $('manualInput').value = '';
+  updateMetrics();
+  renderDomainList();
+  if (selectedDomain) showAccounts(selectedDomain, true);
+  showNotify("Đã trích xuất xong!");
+};
+
+$('btnAutoGuess').onclick = () => {
+  const line = ($('manualInput').value || '').split(/\r?\n/).find(l => l.trim());
+  if (!line) return showNotify("Dán 1 dòng vào ô text trước!");
+  const parts = line.split(/[|:;,\t]/).filter(Boolean);
+  $('customFormat').value = parts.length >= 3 ? "domain|user|pass" : "user|pass";
+  showNotify("Đã gợi ý format");
+};
+
+$('searchDomainInput').addEventListener('input', renderDomainList);
+$('filterRisk').addEventListener('change', () => { if (selectedDomain) showAccounts(selectedDomain, true); });
+
+$('btnCopyAllDomains').onclick = () => {
+  if (!domainAccounts.size) return showNotify("Không có dữ liệu!");
+  let out = '';
+  domainAccounts.forEach((accs, dom) => {
+    accs.forEach(a => out += `${dom}|${a.user}|${a.pass}\n`);
+  });
+  navigator.clipboard.writeText(out).then(() => showNotify("Đã sao chép tất cả"));
+};
+
+$('btnCopyDomain').onclick = () => {
+  if (!selectedDomain) return;
+  const filter = $('filterRisk').value;
+  const accs = (domainAccounts.get(selectedDomain) || []).filter(x => filter === 'all' || x.level === filter);
+  const out = accs.map(a => `${selectedDomain}|${a.user}|${a.pass}`).join('\n');
+  navigator.clipboard.writeText(out).then(() => showNotify(`Đã copy ${accs.length} dòng`));
+};
+
+$('btnDownloadDomain').onclick = () => {
+  if (!selectedDomain) return;
+  const list = domainAccounts.get(selectedDomain) || [];
+  const out = list.map(a => `${selectedDomain}|${a.user}|${a.pass}`).join('\n');
+  const blob = new Blob([out], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${selectedDomain}_${Date.now()}.txt`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+$('btnExportAll').onclick = () => {
+  if (!domainAccounts.size) return showNotify("Không có dữ liệu!");
+  let out = '';
+  domainAccounts.forEach((accs, dom) => {
+    accs.forEach(a => out += `${dom}|${a.user}|${a.pass}\n`);
+  });
+  const blob = new Blob([out], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Sentinel_Export_${Date.now()}.txt`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showNotify("Đã tạo tệp tải xuống");
+};
+
+$('btnRemoveDup').onclick = () => {
+  let countBefore = 0;
+  let countAfter = 0;
+  domainAccounts.forEach((list, dom) => {
+    countBefore += list.length;
+    const seen = new Set();
+    const unique = [];
+    for (const item of list) {
+      const k = `${item.user}|${item.pass}`;
+      if (!seen.has(k)) {
+        seen.add(k);
+        unique.push(item);
       }
     }
-    logStatus("Processed ZIP: "+file.name);
-  }catch(e){ logStatus("ZIP error: "+file.name+" -> "+e.message);}
-}
-
-async function handleFile(file){
-  const ext=(file.name.split(".").pop()||"").toLowerCase();
-  showNotify(`Đang xử lý file: ${file.name}...`,2000);
-  if(ext==="zip") await processZipFile(file);
-  else if(ext==="sqlite"||ext==="db") {
-    const arr=await file.arrayBuffer();
-    await processSQLiteBuffer(new Uint8Array(arr),file.name);
-  }else{
-    const txt=await file.text();
-    processTextContent(txt);
-  }
-  processedFiles++;
-  setProgress(processedFiles, document.getElementById("fileInput").files.length);
-  showNotify(`Xong file: ${file.name}`,1000);
-  renderDomainList();
-  setTotalBadge();
-}
-
-/* =============================================================
-   Render UI
-   ============================================================= */
-function renderDomainList() {
-  domainListBody.innerHTML="";
-  let idx=0;
-  for(const [d,list] of domainAccounts.entries()){
-    const div=document.createElement("div");
-    div.className="domain-row";
-    div.dataset.domain=d;
-    div.innerHTML=`<span>${d}</span><span class="badge badge-pill badge-count">${list.length}</span>`;
-    div.addEventListener("click",()=>selectDomain(d));
-    domainListBody.appendChild(div);
-    idx++;
-  }
-  domainCountSpan.innerText=domainAccounts.size;
-}
-
-function selectDomain(domain){
-  const rows=document.querySelectorAll(".domain-row");
-  rows.forEach(r=>r.classList.remove("active"));
-  const selRow=[...rows].find(r=>r.dataset.domain===domain);
-  if(selRow) selRow.classList.add("active");
-  document.getElementById("selectedDomainName").innerText=domain;
-  document.getElementById("selectedDomainName").dataset.domain=domain;
-  const list=domainAccounts.get(domain)||[];
-  const accList=document.getElementById("accountList");
-  accList.innerHTML="";
-  if(list.length){
-    list.slice(0,500).forEach(a=>{
-      const d=document.createElement("div");
-      d.className="acc-item";
-      d.innerHTML=`<span class="left">${a.user}|${a.pass}</span>`;
-      accList.appendChild(d);
-    });
-  } else accList.innerHTML='<div class="text-center text-muted p-3">Chưa có acc</div>';
-  document.getElementById("copyDomainAllBtn").disabled = !list.length;
-  document.getElementById("downloadDomainBtn").disabled = !list.length;
-}
-
-/* =============================================================
-   Event Listeners
-   ============================================================= */
-document.getElementById("fileInput").addEventListener("change",(e)=>{
-  const files=[...e.target.files];
-  processedFiles=0;
-  showNotify(`Đang quét ${files.length} file...`,1000);
-  files.forEach(f=>handleFile(f));
-});
-
-document.getElementById("folderInput").addEventListener("change",(e)=>{
-  const files=[...e.target.files];
-  processedFiles=0;
-  showNotify(`Đang quét thư mục (${files.length} file)...`,1000);
-  files.forEach(f=>handleFile(f));
-});
-
-document.getElementById("btnManual").addEventListener("click",()=>{
-  const txt=document.getElementById("manualInput").value;
-  if(!txt) return showNotify("Chưa nhập dữ liệu thủ công");
-  processTextContent(txt);
-  renderDomainList();
-  setTotalBadge();
-  showNotify("Đã xử lý thủ công",1500);
-});
-
-document.getElementById("clearAllBtn").addEventListener("click",()=>{
-  domainAccounts.clear();
-  totalAccounts=0;
-  renderDomainList();
-  setTotalBadge();
-  showNotify("Đã xóa tất cả dữ liệu",1500);
-});
-
-/* Copy / Export */
-document.getElementById("copyAllDomainsBtn").addEventListener("click",()=>{
-  let txt="";
-  domainAccounts.forEach((arr)=>txt+=arr.map(a=>`${a.user}|${a.pass}`).join("\n")+"\n");
-  if(!txt) return showNotify("Không có dữ liệu để copy");
-  navigator.clipboard.writeText(txt).then(()=>showNotify(`Đã sao chép toàn bộ ${totalAccounts} accs`));
-});
-
-document.getElementById("exportAllBtn").addEventListener("click",()=>{
-  let txt="";
-  domainAccounts.forEach((arr)=>txt+=arr.map(a=>`${a.user}|${a.pass}`).join("\n")+"\n");
-  if(!txt) return showNotify("Không có dữ liệu để export");
-  const blob=new Blob([txt],{type:"text/plain;charset=utf-8"});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement("a");
-  a.href=url; a.download=`accounts_all_${Date.now()}.txt`; a.click();
-  URL.revokeObjectURL(url);
-  showNotify("Đã xuất toàn bộ accounts");
-});
-
-document.getElementById("copyDomainAllBtn").addEventListener("click",()=>{
-  const domain=document.getElementById("selectedDomainName").dataset.domain;
-  if(!domain) return showNotify("Chưa chọn domain");
-  const list=domainAccounts.get(domain)||[];
-  const txt=list.map(a=>`${a.user}|${a.pass}`).join("\n");
-  navigator.clipboard.writeText(txt).then(()=>showNotify(`Đã sao chép ${list.length} dòng từ ${domain}`));
-});
-
-document.getElementById("downloadDomainBtn").addEventListener("click",()=>{
-  const domain=document.getElementById("selectedDomainName").dataset.domain;
-  if(!domain) return showNotify("Chưa chọn domain");
-  const list=domainAccounts.get(domain)||[];
-  const blob=new Blob([list.map(a=>`${a.user}|${a.pass}`).join("\n")],{type:"text/plain;charset=utf-8"});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement("a"); a.href=url; a.download=`${domain}_accounts_${Date.now()}.txt`; a.click();
-  URL.revokeObjectURL(url);
-  showNotify(`Đã tải về file ${domain}_accounts`);
-});
-
-document.getElementById("removeDupBtn").addEventListener("click",()=>{
-  const combined=[];
-  domainAccounts.forEach((arr,d)=>arr.forEach(a=>combined.push({domain:d,user:a.user,pass:a.pass})));
-  const uniq=uniqArray(combined,x=>`${x.domain}|${x.user}|${x.pass}`);
-  domainAccounts.clear(); totalAccounts=0;
-  for(const it of uniq){
-    if(!domainAccounts.has(it.domain)) domainAccounts.set(it.domain,[]);
-    domainAccounts.get(it.domain).push({user:it.user,pass:it.pass});
-    totalAccounts++;
-  }
-  renderDomainList(); setTotalBadge();
-  showNotify(`Removed duplicates. Total now: ${totalAccounts}`);
-});
-
-document.getElementById("copySqlBtn").addEventListener("click",()=>{
-  const t=sqlPreview.value;
-  if(!t) return showNotify("Không có preview SQL");
-  navigator.clipboard.writeText(t).then(()=>showNotify("Đã sao chép SQL preview"));
-});
-
-document.getElementById("exportSqlBtn").addEventListener("click",()=>{
-  const t=sqlPreview.value;
-  if(!t) return showNotify("Không có preview SQL");
-  const blob=new Blob([t],{type:"text/plain;charset=utf-8"});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement("a"); a.href=url; a.download=`sql_preview_${Date.now()}.txt`; a.click();
-  URL.revokeObjectURL(url);
-  showNotify("Đã xuất SQL preview");
-});
-
-/* Search filter + autocomplete */
-document.getElementById("searchDomainInput").addEventListener("input",(e)=>{
-  const v=e.target.value.toLowerCase();
-  const rows=document.querySelectorAll(".domain-row");
-  let visible=0;
-  rows.forEach(r=>{
-    const txt=r.dataset.domain.toLowerCase();
-    if(txt.includes(v)){ r.style.display="flex"; visible++; }
-    else r.style.display="none";
+    domainAccounts.set(dom, unique);
+    countAfter += unique.length;
   });
-  autocompleteList.style.display=visible? "block":"none";
-});
+  updateMetrics();
+  renderDomainList();
+  if (selectedDomain) showAccounts(selectedDomain, true);
+  showNotify(`Đã lọc trùng: giảm ${countBefore - countAfter} tài khoản`);
+};
 
-/* =============================================================
-   Done — ready
-   ============================================================= */
-showNotify("Tool ready!",1200);
+$('btnCopySql').onclick = () => {
+  if (!$('sqlPreview').value.trim()) return showNotify("Chưa có preview SQL!");
+  navigator.clipboard.writeText($('sqlPreview').value).then(() => showNotify("Đã sao chép preview SQL!"));
+};
+
+$('btnExportSql').onclick = () => {
+  if (!$('sqlPreview').value.trim()) return showNotify("Chưa có preview SQL!");
+  const blob = new Blob([$('sqlPreview').value], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `sql_preview_${Date.now()}.txt`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+$('btnReset').onclick = () => {
+  if (confirm("Khôi phục toàn bộ trạng thái dữ liệu?")) {
+    domainAccounts.clear();
+    processedFilesCount = 0;
+    selectedDomain = null;
+    $('manualInput').value = '';
+    $('searchDomainInput').value = '';
+    $('sqlPreview').value = '';
+    $('selectedDomainTitle').textContent = 'Chưa chọn domain';
+    $('accountList').innerHTML = '<div class="text-center text-muted p-4">Đã làm mới dữ liệu.</div>';
+    $('btnCopyDomain').disabled = true;
+    $('btnDownloadDomain').disabled = true;
+    $('pageBar').style.display = 'none';
+    updateMetrics();
+    renderDomainList();
+    showNotify("Đã xóa dữ liệu");
+  }
+};
 </script>
 </body>
 </html>
+
